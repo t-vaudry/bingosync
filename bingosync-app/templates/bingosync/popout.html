@@ -1,0 +1,164 @@
+{% extends "bingosync/base.html" %}
+{% load static %}
+{% load app_filters %}
+
+{% comment %}
+One panel of the room page in a window of its own (room_popout): the
+commentator's counts, the players list or the room feed. It follows the room
+live like the room page does: its own socket for events, the same endpoints
+for data. The board is loaded but never shown; the panels read from it (the
+players' square and row counts, the goal names in the counts table).
+{% endcomment %}
+
+{% block page_title %}{{ panel_title }} · {{ room.name }} · Bingosync{% endblock %}
+
+{% block page_head %}
+<link rel="stylesheet" href="{% static 'bingosync/room/claim-status.css' %}">
+{% endblock %}
+
+{% block page_body %}
+<div class="room-popout room-popout-{{ panel }}">
+    <div class="room-popout-main">
+        {# Holds the board the panels read from; hidden. For the counts, it #}
+        {# must directly precede #commentator-counts (see style.css).       #}
+        <div class="board-container{% if board_hidden %} hidden-card{% endif %}" aria-hidden="true">
+            {% include 'bingosync/board.html' %}
+        </div>
+        {% if panel == 'counts' %}
+            {% include 'bingosync/commentator_counts.html' with is_popout=True %}
+            <div class="panel panel-default popout-covered-note">
+                <div class="panel-heading"><span>Counters' Counts</span></div>
+                <div class="panel-body">
+                    The card is still covered. Reveal it in the room window to see the counts.
+                </div>
+            </div>
+        {% elif panel == 'players' %}
+            {% include 'bingosync/players_panel.html' with is_popout=True %}
+        {% elif panel == 'feed' %}
+            {% include 'bingosync/chat_panel.html' with is_popout=True %}
+        {% endif %}
+    </div>
+    {% if panel == 'feed' %}
+    <div class="room-popout-footer">
+        {% include 'bingosync/chat_settings_panel.html' %}
+    </div>
+    {% endif %}
+</div>
+<script src="{% static "bingosync/room/util.js" %}"></script>
+<script src="{% static "bingosync/room/board.js" %}"></script>
+<script src="{% static "bingosync/room/chat_socket.js" %}"></script>
+{% if panel == 'counts' %}
+<script src="{% static "bingosync/room/commentator.js" %}"></script>
+{% elif panel == 'players' %}
+<script src="{% static "bingosync/room/players_panel.js" %}"></script>
+{% elif panel == 'feed' %}
+<script src="{% static "bingosync/room/chat_panel.js" %}"></script>
+<script src="{% static "bingosync/bingosync.js" %}"></script>
+{% endif %}
+<script>
+    $(document).ready(function() {
+        ROOM_SETTINGS = JSON.parse('{{ room_settings|jsonify|escapejs }}');
+        var player = JSON.parse('{{ player.to_json|jsonify|escapejs }}');
+        var panel = "{{ panel }}";
+        var roomUuid = "{{ room.encoded_uuid }}";
+        // Sending chat reads the room from here (a new window has its own)
+        window.sessionStorage.setItem("room", roomUuid);
+
+        var roomSettingsUrl = "{% url 'room_settings' room.encoded_uuid %}";
+        var socketsUrl = "{{ sockets_url }}/broadcast";
+
+        // The board is never shown or clicked: it only holds the card and
+        // its marks for the panels
+        var colorChooser = { getChosenColor: function() { return player.color || "undefined"; } };
+        var board = new Board($("#bingo"), {is_spectator: true}, colorChooser,
+                              "{% url 'room_board' room.encoded_uuid %}", null, ROOM_SETTINGS.fog_of_war);
+        board.refitGoalText = function() {};
+
+        var playersPanel = null;
+        var chatPanel = null;
+        if (panel === "players") {
+            playersPanel = new PlayersPanel($("#players-panel"), player, {readOnly: true});
+            playersPanel.syncUrl = "{% url 'room_players' room.encoded_uuid %}";
+            playersPanel.board = board;
+            playersPanel.startAutoSync();
+        } else if (panel === "counts") {
+            window.commentatorUI = new Commentator(roomUuid, board);
+        } else if (panel === "feed") {
+            chatPanel = new ChatPanel($("#bingo-chat"), $("#chat-settings"),
+                                      "{% url 'chat_message' %}", "{% url 'room_feed' room.encoded_uuid %}");
+            initializeChatSettings($("#chat-settings"), $("#bingo-chat"), ROOM_SETTINGS.fog_of_war);
+            // Start with the filters folded away; the heading's button shows them
+            $("#chat-settings .panel-body").hide();
+        }
+
+        var boardRefreshCallback = function() {
+            if (playersPanel) {
+                playersPanel.updateGoalCounters(board);
+            }
+            if (window.commentatorUI) {
+                window.commentatorUI.onBoardChanged();
+            }
+        };
+
+        // The socket is anonymous, so this window never counts as the player
+        // connecting or leaving; a reconnect gets a fresh anonymous key.
+        var chatSocket = new ChatSocket(chatPanel, board, playersPanel, socketsUrl, player);
+        chatSocket.socketKeyUrl = "{% url 'popout_socket_key' room.encoded_uuid %}";
+        chatSocket.onRegistered = function(isReconnect) {
+            if (playersPanel) {
+                playersPanel.reload();
+            }
+            if (isReconnect) {
+                board.reloadBoard(boardRefreshCallback);
+            }
+        };
+        // The counts are only for commentators: if this player's role
+        // changes, load again (as anything else, the server says no)
+        var handleMessage = chatSocket.onSocketMessage;
+        chatSocket.onSocketMessage = function(evt) {
+            handleMessage.call(chatSocket, evt);
+            var json = JSON.parse(evt.data);
+            if (json["type"] === "role_change" && json["target_player"] &&
+                    json["target_player"]["uuid"] === player.uuid &&
+                    json["target_player"]["role"] !== player.role) {
+                window.location.reload();
+            }
+        };
+
+        // The hooks the socket calls. A new card starts everything over
+        // (the card, its cover, the feed's seed), so load the window again.
+        refreshBoard = function() {
+            window.location.reload();
+        };
+        var uncover = function() {
+            $(".board-container").removeClass("hidden-card");
+        };
+        revealBoard = function() {
+            uncover();
+            $("#bingo-chat .new-card-message .seed-hidden")
+                .text(seedText(ROOM_SETTINGS.seed)).removeClass('seed-hidden').addClass('seed');
+        };
+        refreshSeed = function() {
+            $.get(roomSettingsUrl).done(function(result) {
+                ROOM_SETTINGS.seed = result.settings.seed;
+                $("#bingo-chat .new-card-message .seed-hidden")
+                    .text(seedText(ROOM_SETTINGS.seed)).removeClass('seed-hidden').addClass('seed');
+            });
+        };
+        // The room window says when this player uncovers the card there
+        if (window.BroadcastChannel) {
+            new BroadcastChannel("bingosync-room-" + roomUuid).onmessage = function(e) {
+                if (e.data && e.data.type === "card-revealed") {
+                    uncover();
+                }
+            };
+        }
+
+        board.reloadBoard(boardRefreshCallback);
+        if (chatPanel) {
+            chatPanel.reloadChatHistory(/*full=*/false);
+        }
+        chatSocket.init("{{ temporary_socket_key }}");
+    });
+</script>
+{% endblock %}

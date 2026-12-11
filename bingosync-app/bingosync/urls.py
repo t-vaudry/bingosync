@@ -59,6 +59,9 @@ urlpatterns = [
         ),
         name='password_reset_complete'),
 
+    # Before the room/<uuid>/<thing> routes, whose .+ would match it too
+    url(r'^room/(?P<encoded_room_uuid>[^/]+)/popout/(?P<panel>[a-z]+)$',
+        views.room_popout, name='room_popout'),
     url(r'^room/(?P<encoded_room_uuid>.+)/board$',
         views.room_board, name='room_board'),
     url(r'^room/(?P<encoded_room_uuid>.+)/scores$',
@@ -105,6 +108,8 @@ urlpatterns = [
     url(r'^api/join-room$', views.join_room_api, name='join_room_api'),
     url(r'^api/get-socket-key/(?P<encoded_room_uuid>.+)$',
         views.get_socket_key, name='get_socket_key'),
+    url(r'^api/popout-socket-key/(?P<encoded_room_uuid>[^/]+)$',
+        views.popout_socket_key, name='popout_socket_key'),
     url(r'^api/connected/(?P<encoded_player_uuid>.+)$',
         views.user_connected, name='user_connected'),
     url(r'^api/disconnected/(?P<encoded_player_uuid>.+)$',

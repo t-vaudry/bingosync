@@ -1,0 +1,12 @@
+{% comment %}
+Opens one of the room page's panels in a window of its own (room_popout).
+popout_panel: which panel; popout_size: the window's starting "WxH".
+The click handler is in bingosync.html; without it, the link still opens
+the panel in a new tab.
+{% endcomment %}
+<a class="btn btn-default btn-xs panel-popout-btn"
+   href="{% url 'room_popout' room.encoded_uuid popout_panel %}"
+   target="bingosync-popout-{{ popout_panel }}-{{ room.encoded_uuid }}"
+   data-popout-size="{{ popout_size }}"
+   title="Pop out into its own window"
+   aria-label="Pop out into its own window"><span class="glyphicon glyphicon-new-window" aria-hidden="true"></span></a>

@@ -2,7 +2,10 @@
 
 <div class="panel panel-default">
     <div class="panel-heading">
-        Players
+        <span>Players</span>
+        {% if not is_popout %}
+        {% include "bingosync/popout_button.html" with popout_panel="players" popout_size="360x560" %}
+        {% endif %}
     </div>
     <div class="panel-body panel-body-overflow-container">
         <div id="players-panel">
