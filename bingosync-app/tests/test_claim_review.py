@@ -17,6 +17,7 @@ from bingosync.models.game_type import GameType
 from bingosync.models.events import ClaimReviewEvent, ChatEvent
 from bingosync.views import check_and_record_lockout_win
 import json
+from unittest import mock
 
 User = get_user_model()
 
@@ -262,10 +263,14 @@ class LockoutReviewTest(ClaimReviewTestBase):
         self.player_user.refresh_from_db()
         self.assertEqual(self.player_user.wins, 1)
 
-        self._unmark(13, player=self.counter)
+        with mock.patch('bingosync.publish._publish_json') as publish:
+            self._unmark(13, player=self.counter)
 
         self.game.refresh_from_db()
         self.assertIsNone(self.game.winner)
+        # Takes down the winner pop-up for everyone still showing it
+        self.assertIn({"type": "win_withdrawn"},
+                      [c.args[0] for c in publish.call_args_list])
         self.player_user.refresh_from_db()
         self.assertEqual(self.player_user.wins, 0)
         self.assertTrue(ChatEvent.objects.filter(
@@ -274,9 +279,12 @@ class LockoutReviewTest(ClaimReviewTestBase):
     def test_unmarking_a_goal_keeps_a_win_that_still_holds(self):
         for slot in range(1, 15):  # 14 goals, one more than needed
             self._mark(slot)
-        self._unmark(14)
+        with mock.patch('bingosync.publish._publish_json') as publish:
+            self._unmark(14)
         self.game.refresh_from_db()
         self.assertEqual(self.game.winner, self.player)
+        self.assertNotIn({"type": "win_withdrawn"},
+                         [c.args[0] for c in publish.call_args_list])
 
     def test_win_detection_counts_goals_in_review(self):
         for slot in range(1, 14):

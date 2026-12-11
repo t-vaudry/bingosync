@@ -15,6 +15,13 @@
             <div class="checkbox" style="margin-bottom: 0">
                 <label><input id="blackoutview-toggle" type="checkbox"> Solo Blackout View</label>
             </div>
+            {% if player.role == 'gamemaster' %}
+            <div class="checkbox" style="margin-top: 10px; margin-bottom: 0">
+                <label title="Untick to stop the winner pop-up appearing for you. Others still see it.">
+                    <input id="win-popup-toggle" type="checkbox" checked> Show Winner Pop-up
+                </label>
+            </div>
+            {% endif %}
             <hr class="m-t-s m-b-s">
             {% if obs_selected is not None and user.is_authenticated %}
             <div class="checkbox m-b-s" style="margin-top: 0">

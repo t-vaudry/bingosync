@@ -107,6 +107,19 @@ var AdditionalSettingsPanel = (function(){
             });
         });
 
+        // Gamemaster only (the box isn't rendered for anyone else). The
+        // setting itself lives with the pop-up, in win_celebration.js.
+        var $winPopup = $panel.find("#win-popup-toggle");
+        if ($winPopup.length && window.winPopupHidden) {
+            $winPopup.prop("checked", !window.winPopupHidden());
+            $winPopup.on("change", function() {
+                window.setWinPopupHidden(!this.checked);
+                if (!this.checked && window.dismissWinCelebration) {
+                    window.dismissWinCelebration();
+                }
+            });
+        }
+
         this.$fullwidth.prop("checked", load("fullwidth"));
         this.$blackout.prop("checked", load("blackout"));
         this.setFullWidth(this.$fullwidth.prop("checked"), /*persist=*/false);

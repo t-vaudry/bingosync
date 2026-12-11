@@ -69,6 +69,35 @@ var showWinCelebration = (function() {
         requestAnimationFrame(frame);
     }
 
+    // Takes down the pop-up if it is showing (the win was withdrawn).
+    // Any confetti still falling is left to finish on its own.
+    function dismissWinCelebration() {
+        var overlay = document.querySelector(".win-overlay");
+        if (overlay && overlay.winClose) {
+            overlay.winClose();
+        }
+    }
+
+    // The gamemaster's "Show winner pop-up" setting (Additional Settings),
+    // remembered in this browser. On unless turned off.
+    var HIDE_KEY = "bingosync.hideWinPopup";
+
+    function winPopupHidden() {
+        try {
+            return window.localStorage.getItem(HIDE_KEY) === "1";
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function setWinPopupHidden(hidden) {
+        try {
+            window.localStorage.setItem(HIDE_KEY, hidden ? "1" : "0");
+        } catch (e) {
+            // Storage unavailable (private mode); the setting just won't persist.
+        }
+    }
+
     function showWinCelebration(winnerName, goals) {
         // Don't stack duplicates if two events arrive close together.
         if (document.querySelector(".win-overlay")) {
@@ -112,6 +141,7 @@ var showWinCelebration = (function() {
             }
         }
 
+        overlay.winClose = close;
         btn.addEventListener("click", close);
         overlay.addEventListener("click", function(e) {
             if (e.target === overlay) {
@@ -131,6 +161,9 @@ var showWinCelebration = (function() {
         launchConfetti();
     }
 
+    window.dismissWinCelebration = dismissWinCelebration;
+    window.winPopupHidden = winPopupHidden;
+    window.setWinPopupHidden = setWinPopupHidden;
     return showWinCelebration;
 })();
 window.showWinCelebration = showWinCelebration;
