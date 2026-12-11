@@ -1452,6 +1452,9 @@ def _revoke_unmarked_goal(game, color, marker, slot):
                 winner, game.room,
                 f"{game.room.color_label(color)}'s win was withdrawn after a "
                 f"goal was unmarked ({remaining} goals).")
+            # Transient: takes down any winner pop-up still showing.
+            from bingosync.publish import _publish_json
+            _publish_json({"type": "win_withdrawn"}, game.room)
 
 
 def _record_game_played(room):

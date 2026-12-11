@@ -28,6 +28,19 @@ var ChatSocket = (function(){
         this.reconnecting = false;
     };
 
+    // Counters never see the winner pop-up; the gamemaster can turn it off
+    // (Additional Settings). Everyone else always sees it.
+    ChatSocket.prototype.wantsWinPopup = function() {
+        var role = this.currentPlayer && this.currentPlayer.role;
+        if (role === "counter") {
+            return false;
+        }
+        if (role === "gamemaster" && window.winPopupHidden && window.winPopupHidden()) {
+            return false;
+        }
+        return true;
+    };
+
     ChatSocket.prototype.init = function(socketKey) {
         var self = this;
         this.socketKey = socketKey;
@@ -256,8 +269,14 @@ var ChatSocket = (function(){
             }
         }
         else if(json["type"] === "game_won") {
-            if (window.showWinCelebration) {
+            if (window.showWinCelebration && this.wantsWinPopup()) {
                 window.showWinCelebration(json["winner"], json["goals"]);
+            }
+        }
+        else if(json["type"] === "win_withdrawn") {
+            // A goal was unmarked and the winner fell below the threshold
+            if (window.dismissWinCelebration) {
+                window.dismissWinCelebration();
             }
         }
         else if(json["type"] === "new-card") {
