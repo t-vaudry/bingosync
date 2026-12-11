@@ -12,6 +12,8 @@ var AdditionalSettingsPanel = (function(){
     // the commentator's Counts panel, which sits below the board.
     var BOARD_BOTTOM_GAP = 48;
     var MIN_CELL_HEIGHT = 40;
+    // The cells are never taller than their width less this (px)
+    var CELL_WIDTH_MARGIN = 20;
 
     function load(key) {
         try {
@@ -144,8 +146,9 @@ var AdditionalSettingsPanel = (function(){
     };
 
     // Full width board: the cells are as tall as the board needs to be for the
-    // whole board to be as tall as the browser window. Their width is whatever
-    // the full-width table gives them.
+    // whole board to be as tall as the browser window, but no taller than
+    // their width less CELL_WIDTH_MARGIN. Their width is whatever the
+    // full-width table gives them.
     AdditionalSettingsPanel.prototype.fitBoard = function() {
         if (!this.$layout.hasClass("room-layout-fullwidth")) { return; }
         var cell = $("#bingo .square")[0];
@@ -161,7 +164,11 @@ var AdditionalSettingsPanel = (function(){
         // bring the rest into view.
         var availableHeight = window.innerHeight - BOARD_BOTTOM_GAP - chromeHeight;
 
-        var cellHeight = Math.max(MIN_CELL_HEIGHT, Math.floor(availableHeight / perColumn));
+        // In a tall, narrow window that would make the cells taller than they
+        // are wide: cap them at their width less a margin.
+        var maxHeight = Math.floor(cell.getBoundingClientRect().width) - CELL_WIDTH_MARGIN;
+        var cellHeight = Math.max(MIN_CELL_HEIGHT,
+            Math.min(maxHeight, Math.floor(availableHeight / perColumn)));
         this.$layout[0].style.setProperty("--board-cell-h", cellHeight + "px");
         this.board.refreshSquareLayout();
     };
