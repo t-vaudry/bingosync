@@ -451,6 +451,58 @@ def room_stream(request, encoded_room_uuid):
     return render(request, "bingosync/stream.html", params)
 
 
+# The room page's panels that can be popped out into a window of their own
+POPOUT_PANELS = {
+    "counts": "Counters' Counts",
+    "players": "Players",
+    "feed": "Room Feed",
+}
+
+
+def room_popout(request, encoded_room_uuid, panel):
+    """One panel of the room page, alone in its own window, kept live.
+
+    The window belongs to someone already in the room (it uses their session
+    to read the panel's data), but its socket is an anonymous one: opening or
+    closing a pop-out never makes the player connect or disconnect.
+    """
+    if panel not in POPOUT_PANELS:
+        raise Http404
+    room = Room.get_for_encoded_uuid_or_404(encoded_room_uuid)
+    try:
+        player = _get_session_player(request.session, room)
+    except NotAuthenticatedError:
+        return redirect("room_view", encoded_room_uuid=encoded_room_uuid)
+    if panel == "counts" and not check_permission(player, 'view_counts'):
+        return HttpResponseForbidden("Only commentators can view the counts.")
+
+    from bingosync.obs import board_hidden_for
+    params = {
+        "room": room,
+        "game": room.current_game,
+        "player": player,
+        "panel": panel,
+        "panel_title": POPOUT_PANELS[panel],
+        "room_settings": room.settings_for(player),
+        # The room page covers the card on every load; a pop-out has no cover
+        # to click, so it follows whether this player has uncovered it.
+        "board_hidden": board_hidden_for(player),
+        "sockets_url": SOCKETS_URL,
+        "temporary_socket_key": _create_anon_socket_key(room),
+    }
+    response = render(request, "bingosync/popout.html", params)
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+def popout_socket_key(request, encoded_room_uuid):
+    """A fresh anonymous socket key for a pop-out's reconnect, for someone
+    still in the room (see room_popout)."""
+    room = Room.get_for_encoded_uuid_or_404(encoded_room_uuid)
+    _get_session_player(request.session, room)
+    return JsonResponse({"socket_key": _create_anon_socket_key(room)})
+
+
 def _obs_subject_or_404(token):
     """(user, None) for an account's OBS token, (None, player) for an
     anonymous player's."""

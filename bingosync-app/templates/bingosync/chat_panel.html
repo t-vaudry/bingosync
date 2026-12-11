@@ -1,6 +1,9 @@
 <div class="panel panel-default fill-parent">
     <div class="panel-heading">
-        Room Feed
+        <span>Room Feed</span>
+        {% if not is_popout %}
+        {% include "bingosync/popout_button.html" with popout_panel="feed" popout_size="480x720" %}
+        {% endif %}
     </div>
     <div class="panel-body fill-parent" style="padding-bottom: 55px;">
         <div id="bingo-chat" class="chat-window panel-window">

@@ -203,7 +203,7 @@ var ChatSocket = (function(){
                         // Current user was disconnected (e.g., kicked), redirect to landing page
                         var disconnectText = "*** You have been disconnected from the room.";
                         var message = $("<div>", {"class": "connection-message", text: disconnectText}).toHtml();
-                        self.chatPanel.appendChatMessage(message);
+                        if (self.chatPanel) { self.chatPanel.appendChatMessage(message); }
 
                         // Redirect after a short delay to show the message
                         setTimeout(function() {

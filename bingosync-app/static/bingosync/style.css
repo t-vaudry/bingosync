@@ -172,8 +172,10 @@
     font-size: 90%;
 }
 
-/* Keep collapse buttons inside their panel's heading, at its right edge */
-.panel-heading:has(> .collapse-button) {
+/* Keep collapse and pop-out buttons inside their panel's heading, at its
+   right edge */
+.panel-heading:has(> .collapse-button),
+.panel-heading:has(> .panel-popout-btn) {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1178,4 +1180,63 @@ h1, h2, h3, .panel-title { font-family: var(--cos-display); }
 .commentator-count-done {
     font-weight: bold;
     color: #5cb85c;
+}
+
+/* ============================================================
+   Pop-out windows (popout.html): one room panel filling a window
+   of its own. The panel opens from its heading's button.
+   ============================================================ */
+.panel-popout-btn {
+    flex: none;
+    /* An xs button is a little taller than the heading's text line: don't
+       let it grow the heading (the players panel sizes its body by it) */
+    margin: -2px 0;
+}
+.room-popout {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 100vh;
+    padding: 8px;
+    box-sizing: border-box;
+}
+.room-popout-main {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+}
+.room-popout-footer {
+    flex: 0 0 auto;
+}
+.room-popout-footer .panel {
+    margin-bottom: 0;
+}
+/* The board only holds the card for the panels */
+.room-popout .board-container {
+    display: none;
+}
+.room-popout-main > .panel {
+    height: 100%;
+    margin: 0;
+}
+.room-popout-players .panel-body-overflow-container {
+    overflow-y: auto;
+}
+.room-popout #commentator-counts {
+    display: flex;
+    flex-direction: column;
+    margin-top: 0;
+}
+.room-popout .commentator-counts-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+}
+/* Shown instead of the counts while the card is covered */
+.room-popout .popout-covered-note {
+    display: none;
+    color: var(--cos-ink-soft);
+}
+.room-popout .board-container.hidden-card ~ .popout-covered-note {
+    display: block;
 }

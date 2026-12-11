@@ -1,9 +1,11 @@
 var PlayersPanel = (function(){
     "use strict";
 
-    var PlayersPanel = function($playersPanel, currentPlayer){
+    var PlayersPanel = function($playersPanel, currentPlayer, options){
         this.$playersPanel = $playersPanel;
         this.currentPlayer = currentPlayer;
+        // A pop-out window only shows the list: no Gamemaster buttons there
+        this.readOnly = !!(options && options.readOnly);
         // Called whenever players join, leave, or change color or role
         // (the counter's "Counting for" buttons listen to this).
         this.onChange = null;
@@ -374,7 +376,7 @@ var PlayersPanel = (function(){
     };
 
     PlayersPanel.prototype._appendManagementButtons = function($entry, playerJson) {
-        if (!this.currentPlayer || this.currentPlayer.role !== 'gamemaster') {
+        if (this.readOnly || !this.currentPlayer || this.currentPlayer.role !== 'gamemaster') {
             return;
         }
         $entry.append(this._createRoleButton(playerJson));

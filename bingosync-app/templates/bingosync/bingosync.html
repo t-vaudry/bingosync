@@ -102,6 +102,21 @@
             window.prompt("Copy this link:", url);
         }
     });
+    // Pop a panel out into a window of its own (room_popout). Each panel has
+    // one named window, so clicking again brings the open one forward. If the
+    // browser blocks the popup, the link opens the panel in a tab instead.
+    $(document).on("click", ".panel-popout-btn", function (e) {
+        var size = String($(this).data("popout-size") || "").split("x");
+        var features = "popup";
+        if (size.length === 2) {
+            features += ",width=" + size[0] + ",height=" + size[1];
+        }
+        var win = window.open(this.href, this.target, features);
+        if (win) {
+            e.preventDefault();
+            win.focus();
+        }
+    });
 </script>
 {% include 'bingosync/new_card_dialog.html' %}
 <link rel="stylesheet" href="{% static 'bingosync/room/claim-status.css' %}">
@@ -222,7 +237,14 @@
         hideBoard = function() {
             boardCover.setBoardHidden(true);
         };
+        // The pop-out windows have no cover of their own: tell them when
+        // this page uncovers the card (see popout.html)
+        var popoutChannel = window.BroadcastChannel ?
+            new BroadcastChannel("bingosync-room-{{ room.encoded_uuid }}") : null;
         revealBoard = function() {
+            if (popoutChannel) {
+                popoutChannel.postMessage({type: "card-revealed"});
+            }
             boardCover.setBoardHidden(false);
             $("#the-seed").text(seedText(ROOM_SETTINGS.seed));
             var $seedHidden = $("#bingo-chat .new-card-message .seed-hidden");

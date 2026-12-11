@@ -6,6 +6,9 @@ covered (see the .hidden-card rule in style.css).
 <div id="commentator-counts" class="panel panel-default">
     <div class="panel-heading">
         <span>Counters' Counts</span>
+        {% if not is_popout %}
+        {% include "bingosync/popout_button.html" with popout_panel="counts" popout_size="640x560" %}
+        {% endif %}
     </div>
     <div class="panel-body commentator-counts-body">
         <div class="commentator-counts-empty">No counts yet.</div>
