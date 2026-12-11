@@ -512,6 +512,15 @@ var Board = (function(){
     }
 
     Board.prototype.clickSquare = function(ev, $square) {
+        // A counter's dead zone covers the bottom half of a goal, but it can't
+        // reach the square's 1px border (overflow: hidden clips it to the
+        // padding box), so a click on that border lands on the square itself
+        if ($square.hasClass('has-goal-count')) {
+            var rect = $square[0].getBoundingClientRect();
+            if (ev.clientY >= rect.top + rect.height / 2) {
+                return;
+            }
+        }
         // The counter UI may claim the click (e.g. to reject a goal in review)
         if (this.onSquareClick && this.onSquareClick(parseInt($square.attr("id").substring(4)))) {
             return;
